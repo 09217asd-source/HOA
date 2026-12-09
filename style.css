@@ -40,13 +40,6 @@ main {
 .garden-link span, .music-toggle span { color: var(--rose); font-size: 20px; line-height: 1; }
 .music-toggle.is-playing span { animation: note-pulse 1.8s ease-in-out infinite; }
 @keyframes note-pulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-.live-lyrics {
-  min-height: 24px; margin: 6px auto 6px; padding: 4px 14px;
-  color: var(--ink); font: italic 14px/1.6 Georgia, serif;
-  text-align: center; text-wrap: balance; transition: opacity .25s ease;
-}
-.live-lyrics:empty { opacity: 0; }
-.live-lyrics.is-changing { animation: wish-arrival .35s ease both; }
 .gift-layout {
   width: min(100%, 1040px); margin-inline: auto;
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: start;

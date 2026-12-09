@@ -35,7 +35,10 @@ main {
   background: var(--paper); color: var(--ink); font-size: 13px; text-decoration: none;
 }
 .garden-link { right: max(16px, env(safe-area-inset-right)); }
-.music-toggle { left: max(16px, env(safe-area-inset-left)); }
+.music-toggle {
+  left: max(16px, env(safe-area-inset-left));
+  width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%;
+}
 .garden-link:hover, .music-toggle:hover { background: #fae7ef; }
 .garden-link span, .music-toggle span { color: var(--rose); font-size: 20px; line-height: 1; }
 .music-toggle.is-playing span { animation: note-pulse 1.8s ease-in-out infinite; }

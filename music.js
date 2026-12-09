@@ -8,6 +8,7 @@
   let candidateIndex = 0;
   let customAudioFailed = false;
   let isPlaying = false;
+  let isStarting = false;
   let userPaused = false;
   let audioContext = null;
   let masterGain = null;
@@ -36,9 +37,14 @@
 
   const audioElement = new Audio();
   audioElement.loop = true;
-  audioElement.volume = 0.45;
+  audioElement.volume = 0.6;
   audioElement.preload = 'auto';
   audioElement.src = encodeURI(AUDIO_CANDIDATES[candidateIndex]);
+
+  audioElement.addEventListener('playing', () => {
+    isPlaying = true;
+    updateButton();
+  });
 
   audioElement.addEventListener('error', () => {
     candidateIndex += 1;
@@ -54,10 +60,9 @@
 
   function updateButton() {
     toggleButton.setAttribute('aria-pressed', String(isPlaying));
+    toggleButton.setAttribute('aria-label', isPlaying ? 'Tắt nhạc' : 'Bật nhạc');
     toggleButton.classList.toggle('is-playing', isPlaying);
-    toggleButton.innerHTML = isPlaying
-      ? 'Tắt nhạc <span aria-hidden="true">♪</span>'
-      : 'Bật nhạc <span aria-hidden="true">♪</span>';
+    toggleButton.innerHTML = '<span aria-hidden="true">♪</span>';
   }
 
   function playTone(freq, duration, volume, type = 'sine', delay = 0) {
@@ -78,7 +83,7 @@
     osc.stop(now + duration + 0.05);
   }
 
-  function startSynth() {
+  async function startSynth() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return false;
     if (!audioContext) {
@@ -88,8 +93,14 @@
       masterGain.connect(audioContext.destination);
     }
     if (audioContext.state === 'suspended') {
-      audioContext.resume().catch(() => {});
+      try {
+        await audioContext.resume();
+      } catch {
+        return false;
+      }
     }
+    if (audioContext.state !== 'running') return false;
+
     clearInterval(melodyTimer);
     const scheduleStep = () => {
       if (!isPlaying || document.hidden) return;
@@ -105,7 +116,7 @@
     };
     scheduleStep();
     melodyTimer = setInterval(scheduleStep, 580);
-    return audioContext.state === 'running';
+    return true;
   }
 
   function stopSynth() {
@@ -114,33 +125,40 @@
   }
 
   async function startMusic() {
-    if (isPlaying) return;
-    isPlaying = true;
-    updateButton();
+    if (isPlaying || isStarting) return;
+    isStarting = true;
 
-    if (!customAudioFailed) {
-      try {
-        await audioElement.play();
-        return;
-      } catch (err) {
-        if (err && err.name === 'NotAllowedError') {
-          isPlaying = false;
+    try {
+      if (!customAudioFailed) {
+        try {
+          await audioElement.play();
+          isPlaying = true;
           updateButton();
           return;
+        } catch (err) {
+          if (err && err.name === 'NotAllowedError') {
+            isPlaying = false;
+            updateButton();
+            return;
+          }
+          // File failed to play/decode -> fall back to synth
+          customAudioFailed = true;
         }
       }
-    }
 
-    const running = startSynth();
-    if (!running && audioContext && audioContext.state === 'suspended') {
-      isPlaying = false;
-      stopSynth();
+      isPlaying = true;
+      const running = await startSynth();
+      if (!running) {
+        isPlaying = false;
+        stopSynth();
+      }
       updateButton();
+    } finally {
+      isStarting = false;
     }
   }
 
   function stopMusic() {
-    if (!isPlaying) return;
     isPlaying = false;
     updateButton();
     audioElement.pause();
@@ -165,8 +183,9 @@
     }
   }
 
+  document.addEventListener('click', handleInteraction);
+  document.addEventListener('touchend', handleInteraction, { passive: true });
   document.addEventListener('pointerdown', handleInteraction);
-  document.addEventListener('touchstart', handleInteraction, { passive: true });
   document.addEventListener('keydown', handleInteraction);
 
   document.addEventListener('visibilitychange', () => {
